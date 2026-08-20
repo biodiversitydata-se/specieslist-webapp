@@ -18,7 +18,7 @@ import grails.gorm.transactions.Transactional
 import au.org.ala.names.ws.api.NameMatchService
 import au.org.ala.names.ws.api.NameSearch
 import au.org.ala.names.ws.api.NameUsageMatch
-import au.org.ala.names.ws.client.ALANameUsageMatchServiceClient
+import au.org.ala.names.ws.client.GBIFNameUsageMatchServiceClient
 import au.org.ala.ws.DataCacheConfiguration
 import au.org.ala.ws.ClientConfiguration
 import grails.config.Config
@@ -50,7 +50,7 @@ class NameExplorerService implements GrailsConfigurationAware {
                 .baseUrl(service)
                 .dataCache(dataCacheConfig)
                 .build()
-        alaNameUsageMatchServiceClient = new ALANameUsageMatchServiceClient(cc)
+        alaNameUsageMatchServiceClient = new GBIFNameUsageMatchServiceClient(cc)
     }
 
     /**
@@ -60,7 +60,11 @@ class NameExplorerService implements GrailsConfigurationAware {
      * @return NameSearch
      */
     NameUsageMatch find(SpeciesListItem sli, SpeciesList sl) {
-        return alaNameUsageMatchServiceClient.match(columnMatchingService.buildSearch(sli, sl))
+        System.out.println("find")
+        System.out.println(sli)
+        NameSearch search = columnMatchingService.buildSearch(sli, sl)
+        System.out.println(search)
+        return alaNameUsageMatchServiceClient.match(search)
     }
 
     /**
@@ -70,6 +74,7 @@ class NameExplorerService implements GrailsConfigurationAware {
      * @return list of NameUsageMatch, <b>in the same order as the items passed in</b>
      */
     List<NameUsageMatch> findAll(List<SpeciesListItem> items, SpeciesList sl){
+        System.out.println("findAll")
         List<NameSearch> searches = items.collect { sli -> columnMatchingService.buildSearch(sli, sl)}
         return alaNameUsageMatchServiceClient.matchAll(searches)
     }
