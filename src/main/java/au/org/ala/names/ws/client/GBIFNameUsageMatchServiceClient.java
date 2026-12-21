@@ -5,7 +5,6 @@ import au.org.ala.names.ws.api.NameSearch;
 import au.org.ala.names.ws.api.NameUsageMatch;
 import au.org.ala.ws.ClientConfiguration;
 import au.org.ala.ws.ClientException;
-import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
 import org.cache2k.Cache;
 import retrofit2.Call;
@@ -19,9 +18,11 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@Slf4j
 public class GBIFNameUsageMatchServiceClient implements NameMatchService {
+    private static final Logger log = LoggerFactory.getLogger(GBIFNameUsageMatchServiceClient.class);
 
     //Wrapped service
     private final GBIFNameUsageMatchRetrofitService alaNameUsageMatchService;
@@ -56,8 +57,8 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
       */
     @Override
     public NameUsageMatch match(NameSearch search) {
-        System.out.println("gbif match");
-        System.out.println("search: " + search);
+        log.warn("gbif match");
+        log.warn("search: {}", search);
         if (!this.matchCache.isPresent())
             return this.call(this.alaNameUsageMatchService.match(search));
         MatchResult result = this.matchCache.get().get(search);
@@ -85,8 +86,8 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
      */
     @Override
     public List<NameUsageMatch> matchAll(List<NameSearch> searches)  {
-        System.out.println("gbif matchAll");
-        System.out.println("searches: " + searches);
+        log.warn("gbif matchAll");
+        log.warn("searches: {}", searches);
         if (!this.matchCache.isPresent())
             return this.call(this.alaNameUsageMatchService.matchAll(searches));
         List<MatchResult> results = searches.stream()

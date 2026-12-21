@@ -60,10 +60,10 @@ class NameExplorerService implements GrailsConfigurationAware {
      * @return NameSearch
      */
     NameUsageMatch find(SpeciesListItem sli, SpeciesList sl) {
-        System.out.println("find")
-        System.out.println(sli)
+        log.warn("find")
+        log.warn("sli: {}", sli)
         NameSearch search = columnMatchingService.buildSearch(sli, sl)
-        System.out.println(search)
+        log.warn("search: {}", search)
         return alaNameUsageMatchServiceClient.match(search)
     }
 
@@ -74,7 +74,7 @@ class NameExplorerService implements GrailsConfigurationAware {
      * @return list of NameUsageMatch, <b>in the same order as the items passed in</b>
      */
     List<NameUsageMatch> findAll(List<SpeciesListItem> items, SpeciesList sl){
-        System.out.println("findAll")
+        log.warn("findAll")
         List<NameSearch> searches = items.collect { sli -> columnMatchingService.buildSearch(sli, sl)}
         return alaNameUsageMatchServiceClient.matchAll(searches)
     }
