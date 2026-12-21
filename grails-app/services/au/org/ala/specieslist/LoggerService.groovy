@@ -23,6 +23,25 @@ class LoggerService {
 
     @Cacheable("loggerCache")
     def getReasons() {
+        [
+            1: "biosecurity management/planning",
+            11: "citizen science",
+            5: "collection management",
+            0: "conservation management/planning",
+            7: "ecological research",
+            3: "education",
+            2: "environmental assessment",
+            0: "conservation management/planning",
+            7: "ecological research",
+            3: "education",
+            2: "environmental assessment",
+            12: "restoration/remediation",
+            4: "scientific research",
+            8: "systematic research/taxonomy",
+            6: "other",
+            10: "testing"
+        ]
+        /*
         log.info("Refreshing the download reasons")
          HTTPBuilder http = new HTTPBuilder("${grailsApplication.config.logger.baseURL}/logger/reasons")
          http.getClient().getParams().setParameter("http.socket.timeout", new Integer(5000))
@@ -40,5 +59,6 @@ class LoggerService {
             log.error "Error loading download reasons: ${ex}", ex
             return null;
         }
+        */
     }
 }
