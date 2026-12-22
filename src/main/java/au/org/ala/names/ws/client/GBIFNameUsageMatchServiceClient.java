@@ -24,11 +24,8 @@ import org.slf4j.LoggerFactory;
 public class GBIFNameUsageMatchServiceClient implements NameMatchService {
     private static final Logger log = LoggerFactory.getLogger(GBIFNameUsageMatchServiceClient.class);
 
-    //Wrapped service
     private final GBIFTaxonSearchClient gbifTaxonSearchClient;
-
     private final OkHttpClient okHttpClient;
-
     // A data cache, if configured
     private final Optional<Cache<NameSearch, MatchResult>> matchCache;
 
@@ -36,7 +33,6 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
      * Creates an instance using the provided configuration settings.
      *
      * @param configuration Rest client configuration
-     *
      * @throws IOException if unable to build underlying services
      */
     public GBIFNameUsageMatchServiceClient(ClientConfiguration configuration, String baseUrl, String datasetKey) throws IOException {
@@ -50,34 +46,38 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
      * Search for a match for a search key.
      *
      * @param search The search key
-     *
      * @return The matching result
-     *
      * @see NameMatchService#match(NameSearch)
       */
     @Override
     public NameUsageMatch match(NameSearch search) {
-        log.warn("===== match");
-        log.warn("search: {}", search);
+        log.warn("match search: {}", search);
         if (!this.matchCache.isPresent()) {
-            log.warn("no cache");
-            //NameUsageMatch match = this.call(this.alaNameUsageMatchService.match(search));
-            NameUsageMatch match = this.gbifTaxonSearchClient.searchFirst(search.getScientificName(), null, null);
-            log.warn("match: {}", match);
+            NameUsageMatch match = NameUsageMatch.builder().success(false).build();
+            if (search.getScientificName() != null) {
+                match = this.gbifTaxonSearchClient.searchScientificName(search.getScientificName());
+            } else if (search.getVernacularName() != null) {
+                match = this.gbifTaxonSearchClient.searchVernacularName(search.getVernacularName());
+            }
+            log.warn("no cache match: {}", match);
             return match;
         }
-        log.warn("using cache");
         MatchResult result = this.matchCache.get().get(search);
         NameUsageMatch match = this.resolve(result);
-        log.warn("match: {}", match);
+        log.warn("cache match: {}", match);
         return match;
     }
 
     // Resolve a result and return the match
     protected NameUsageMatch resolve(MatchResult result) {
         if (result.getValue() == null) {
-            //NameUsageMatch match = this.call(this.alaNameUsageMatchService.match(result.getKey()));
-            NameUsageMatch match = this.gbifTaxonSearchClient.searchFirst(result.getKey().getScientificName(), null, null);
+            NameSearch search = result.getKey();
+            NameUsageMatch match = NameUsageMatch.builder().success(false).build();
+            if (search.getScientificName() != null) {
+                match = this.gbifTaxonSearchClient.searchScientificName(search.getScientificName());
+            } else if (search.getVernacularName() != null) {
+                match = this.gbifTaxonSearchClient.searchVernacularName(search.getVernacularName());
+            }
             result.setValue(match);
             this.matchCache.get().put(result.getKey(), result);
         }
@@ -88,46 +88,15 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
      * Search for a match for a list of search keys.
      *
      * @param searches The search keys
-     *
      * @return The matching results
-     *
      * @see NameMatchService#matchAll(List)
      */
     @Override
     public List<NameUsageMatch> matchAll(List<NameSearch> searches)  {
-        log.warn("===== matchAll");
-        log.warn("searches: {}", searches);
-        if (!this.matchCache.isPresent())
-            return Collections.emptyList();
-            //return this.call(this.alaNameUsageMatchService.matchAll(searches));
-        List<MatchResult> results = searches.stream()
-                .map(s -> this.matchCache.get().get(s))
-                .collect(Collectors.toList());
-        return this.resolve(results);
+        log.warn("matchAll searches: {}", searches);
+        return searches.stream().map(this::match).collect(Collectors.toList());
     }
 
-    // Resolve a list of results and return the matches
-    // Uses a bulk query
-    protected List<NameUsageMatch> resolve(List<MatchResult> results) {
-        if (results.stream().allMatch(Result::isSet)) {
-            return results.stream().map(Result::getValue).collect(Collectors.toList());
-        }
-        final List<NameSearch> query = results.stream().map(r -> r.isSet() ? null : r.getKey()).collect(Collectors.toList());
-        final List<NameUsageMatch> values = Collections.emptyList();
-        //final List<NameUsageMatch> values = this.call(this.alaNameUsageMatchService.matchAll(query));
-        final List<NameUsageMatch> matches = new ArrayList<>(query.size());
-        final int len = Math.min(query.size(), values.size());
-        for (int i = 0; i < len; i++) {
-            NameUsageMatch match = values.get(i);
-            MatchResult result = results.get(i);
-            if (match != null) {
-                result.setValue(match);
-                this.matchCache.get().put(result.getKey(), result);
-            }
-            matches.add(result.getValue());
-        }
-        return matches;
-    }
     /**
      * Find a mataching taxon based on the Linnaean hierarchy.
      *
@@ -176,10 +145,8 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
      */
     @Override
     public NameUsageMatch matchVernacular(String vernacularName) {
-        log.warn("===== matchVernacular");
-        log.warn("vernacularName: {}", vernacularName);
-        //NameUsageMatch match = this.call(this.alaNameUsageMatchService.matchVernacular(vernacularName));
-        NameUsageMatch match = this.gbifTaxonSearchClient.searchFirst(vernacularName, null, Collections.singleton(GBIFTaxonSearchClient.SearchContent.VERNACULAR));
+        log.warn("matchVernacular vernacularName: {}", vernacularName);
+        NameUsageMatch match = this.gbifTaxonSearchClient.searchVernacularName(vernacularName);
         log.warn("match: {}", match);
         return match;
     }
@@ -265,10 +232,8 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
      */
     @Override
     public NameUsageMatch get(String taxonID, Boolean follow) {
-        log.warn("===== get");
-        log.warn("taxonId: {}", taxonID);
-        //NameUsageMatch match = this.call(this.alaNameUsageMatchService.get(taxonID, follow));
-        NameUsageMatch match = this.gbifTaxonSearchClient.searchFirst(null, taxonID, null);
+        log.warn("get taxonId: {}", taxonID);
+        NameUsageMatch match = this.gbifTaxonSearchClient.searchTaxonID(taxonID);
         log.warn("match: {}", match);
         return match;
     }
@@ -321,31 +286,6 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
                     files.forEach(File::delete);
                 }
             }
-        }
-    }
-
-    /**
-     * Make a call to the web service and return teh result
-     *
-     * @param call The HTTP call
-     *
-     * @param <T> The type of response expected
-     *
-     * @return The response, returns null if a 204 (no content) result is returned from the server
-     *
-     * @throws HttpException to propagate an error
-     * @throws ClientException if unable to contact the service
-     */
-    private <T> T call(Call<T> call) throws HttpException, ClientException {
-        try {
-            Response<T> response = call.execute();
-            if (response.isSuccessful()) {
-                return response.body();
-            }
-            //log.debug("Response returned error - {}", response);
-            throw new HttpException(response); // Propagates the failed response
-        } catch (IOException ex) {
-            throw new ClientException("Unable to contact service for " + call, ex);
         }
     }
 }

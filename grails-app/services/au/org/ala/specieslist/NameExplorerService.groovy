@@ -71,7 +71,7 @@ class NameExplorerService implements GrailsConfigurationAware {
      */
     NameUsageMatch find(SpeciesListItem sli, SpeciesList sl) {
         NameSearch search = columnMatchingService.buildSearch(sli, sl)
-        log.warn("find: {}", search)
+        log.debug("find: {}", search)
         return alaNameUsageMatchServiceClient.match(search)
     }
 

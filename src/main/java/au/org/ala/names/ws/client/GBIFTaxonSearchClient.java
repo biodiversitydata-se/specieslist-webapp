@@ -66,7 +66,7 @@ public class GBIFTaxonSearchClient {
             }
         }
 
-        log.warn("Searchign url: {}", url.build());
+        log.warn("Search url: {}", url.build());
         Request request = new Request.Builder().url(url.build())
                 .header("Accept", "application/json").build();
         try (Response response = http.newCall(request).execute()) {
@@ -94,6 +94,18 @@ public class GBIFTaxonSearchClient {
     public NameUsageMatch searchFirst(String q, String taxonID, Set<SearchContent> searchContent) {
         List<NameUsageMatch> matches = search(q, taxonID, searchContent);
         return matches.isEmpty() ? NameUsageMatch.FAIL : matches.get(0);
+    }
+
+    public NameUsageMatch searchScientificName(String scientificName) {
+        return searchFirst(scientificName, null, null);
+    }
+
+    public NameUsageMatch searchVernacularName(String vernacularName) {
+        return searchFirst(vernacularName, null, Collections.singleton(SearchContent.VERNACULAR));
+    }
+
+    public NameUsageMatch searchTaxonID(String taxonID) {
+        return searchFirst(null, taxonID, null);
     }
 
     private NameUsageMatch toMatch(JsonNode result, String q) {
