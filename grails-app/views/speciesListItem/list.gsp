@@ -131,6 +131,7 @@
                         $.get(speciesUrl,{ name: rawScientificName, id:id},  function( result ) {
                             var updatedIcon = "<i class='glyphicon glyphicon-check text-success'></i>  ";
                             var guid = result.guid;
+                            var speciesPath = /^\d+$/.test(guid) ? "species/" : "taxon/";
                             if (guid === "" || guid === null || guid === undefined){
                                 //raw name
                                 var google = "http://google.com/search?q=" + rawScientificName;
@@ -142,7 +143,7 @@
                                 row.find("td.matchedName").html(result.matchedName);
                                 row.find("td.imageUrl").html("");
                             } else {
-                                var bie = "<a href=${bieUrl}/species/" + guid + " title='click to view species page'>"+result.matchedName + "</a>"
+                                var bie = "<a href=${bieUrl}/" + speciesPath + guid + " title='click to view species page'>"+result.matchedName + "</a>"
 
                                 if (result?.matchedSpecies?.vernacularName)
                                     bie +="<br/>" + result?.matchedSpecies.vernacularName
@@ -157,7 +158,7 @@
                                 if(result.imageUrl === "" || result.imageUrl === null || result.imageUrl === undefined) {
                                      row.find("td.imageUrl").html("");
                                 } else {
-                                    var image_url ="<a href=${bieUrl}/species/"+guid+"  title='click to view species page'><img src="+result.imageUrl+" class='smallSpeciesImage'/></a>";
+                                    var image_url ="<a href=${bieUrl}/" + speciesPath + guid + "  title='click to view species page'><img src="+result.imageUrl+" class='smallSpeciesImage'/></a>";
                                     row.find("td.imageUrl").html(image_url);
                                 }
                             }
@@ -1018,6 +1019,7 @@
                             <tbody>
                             
                             <g:each var="result" in="${results}" status="i">
+                                <g:set var="speciesPath" value="${result.guid?.toString() ==~ /\d+/ ? 'species' : 'taxon'}"/>
                                 <g:set var="recId" value="${result.id}"/>
 %{--                                <g:set var="bieTitle">${message(code:'public.lists.view.table.tooltip03', default:'species page for')} <i>${result.rawScientificName}</i></g:set>--}%
                                 <tr class="${(i % 2) == 0 ? 'odd' : 'even'}" id="row_${recId}">
@@ -1055,7 +1057,7 @@
                                     <td class="matchedName">
 
                                         <g:if test="${result.guid && result.matchedSpecies}">
-                                            <a href="${bieUrl}/species/${result.guid}"
+                                            <a href="${bieUrl}/${speciesPath}/${result.guid}"
                                                title="click to view species page">${result.matchedSpecies?.scientificName}</a>
                                             <g:if test="${result.matchedSpecies?.vernacularName}">
                                                  <br/>${result.matchedSpecies?.vernacularName}
@@ -1077,7 +1079,7 @@
                                     </td>
                                     <td id="img_${result.guid}" class="imageUrl">
                                         <g:if test="${result.imageUrl}">
-                                            <a href="${bieUrl}/species/${result.guid}" title="click to view species page"><img
+                                            <a href="${bieUrl}/${speciesPath}/${result.guid}" title="click to view species page"><img
                                                     src="${result.imageUrl}"
                                                     class="smallSpeciesImage"/></a>
                                         </g:if>
