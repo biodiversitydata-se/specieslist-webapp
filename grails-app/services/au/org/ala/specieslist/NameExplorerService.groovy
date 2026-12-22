@@ -18,6 +18,7 @@ import grails.gorm.transactions.Transactional
 import au.org.ala.names.ws.api.NameMatchService
 import au.org.ala.names.ws.api.NameSearch
 import au.org.ala.names.ws.api.NameUsageMatch
+import au.org.ala.names.ws.client.ALANameUsageMatchServiceClient
 import au.org.ala.names.ws.client.GBIFNameUsageMatchServiceClient
 import au.org.ala.ws.DataCacheConfiguration
 import au.org.ala.ws.ClientConfiguration
@@ -50,7 +51,14 @@ class NameExplorerService implements GrailsConfigurationAware {
                 .baseUrl(service)
                 .dataCache(dataCacheConfig)
                 .build()
-        alaNameUsageMatchServiceClient = new GBIFNameUsageMatchServiceClient(cc)
+        
+        if (config.getProperty("gbif_taxon.enabled", Boolean, false)) {
+            log.warn("Using GBIFNameUsageMatchServiceClient for name matching")
+            alaNameUsageMatchServiceClient = new GBIFNameUsageMatchServiceClient(cc)
+        } else {
+            log.warn("Using ALANameUsageMatchServiceClient for name matching")
+            alaNameUsageMatchServiceClient = new ALANameUsageMatchServiceClient(cc)
+        }
     }
 
     /**
@@ -60,8 +68,7 @@ class NameExplorerService implements GrailsConfigurationAware {
      * @return NameSearch
      */
     NameUsageMatch find(SpeciesListItem sli, SpeciesList sl) {
-        log.warn("find")
-        log.warn("sli: {}", sli)
+        log.warn("find() sli: {}", sli)
         NameSearch search = columnMatchingService.buildSearch(sli, sl)
         log.warn("search: {}", search)
         return alaNameUsageMatchServiceClient.match(search)
@@ -74,7 +81,6 @@ class NameExplorerService implements GrailsConfigurationAware {
      * @return list of NameUsageMatch, <b>in the same order as the items passed in</b>
      */
     List<NameUsageMatch> findAll(List<SpeciesListItem> items, SpeciesList sl){
-        log.warn("findAll")
         List<NameSearch> searches = items.collect { sli -> columnMatchingService.buildSearch(sli, sl)}
         return alaNameUsageMatchServiceClient.matchAll(searches)
     }

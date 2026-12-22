@@ -25,7 +25,7 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
     private static final Logger log = LoggerFactory.getLogger(GBIFNameUsageMatchServiceClient.class);
 
     //Wrapped service
-    private final GBIFNameUsageMatchRetrofitService alaNameUsageMatchService;
+    private final GBIFTaxonSearchClient gbifTaxonSearchClient;
 
     private final OkHttpClient okHttpClient;
 
@@ -43,7 +43,7 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
         this.okHttpClient = configuration.createClient();
         this.matchCache = configuration.buildDataCache(NameSearch.class, MatchResult.class)
                 .map(b -> b.loader(k -> MatchResult.empty(k)).build());
-        alaNameUsageMatchService = configuration.createRetrofitClient(this.okHttpClient, GBIFNameUsageMatchRetrofitService.class);
+        this.gbifTaxonSearchClient = new GBIFTaxonSearchClient(this.okHttpClient, "7ddf754f-d193-4cc9-b351-99906754a03b"/*configuration.getDatasetKey()*/);
     }
 
     /**
@@ -57,18 +57,27 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
       */
     @Override
     public NameUsageMatch match(NameSearch search) {
-        log.warn("gbif match");
+        log.warn("===== match");
         log.warn("search: {}", search);
-        if (!this.matchCache.isPresent())
-            return this.call(this.alaNameUsageMatchService.match(search));
+        if (!this.matchCache.isPresent()) {
+            log.warn("no cache");
+            //NameUsageMatch match = this.call(this.alaNameUsageMatchService.match(search));
+            NameUsageMatch match = this.gbifTaxonSearchClient.searchFirst(search.getScientificName(), null, null);
+            log.warn("match: {}", match);
+            return match;
+        }
+        log.warn("using cache");
         MatchResult result = this.matchCache.get().get(search);
-        return this.resolve(result);
+        NameUsageMatch match = this.resolve(result);
+        log.warn("match: {}", match);
+        return match;
     }
 
     // Resolve a result and return the match
     protected NameUsageMatch resolve(MatchResult result) {
         if (result.getValue() == null) {
-            NameUsageMatch match = this.call(this.alaNameUsageMatchService.match(result.getKey()));
+            //NameUsageMatch match = this.call(this.alaNameUsageMatchService.match(result.getKey()));
+            NameUsageMatch match = this.gbifTaxonSearchClient.searchFirst(result.getKey().getScientificName(), null, null);
             result.setValue(match);
             this.matchCache.get().put(result.getKey(), result);
         }
@@ -86,10 +95,11 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
      */
     @Override
     public List<NameUsageMatch> matchAll(List<NameSearch> searches)  {
-        log.warn("gbif matchAll");
+        log.warn("===== matchAll");
         log.warn("searches: {}", searches);
         if (!this.matchCache.isPresent())
-            return this.call(this.alaNameUsageMatchService.matchAll(searches));
+            return Collections.emptyList();
+            //return this.call(this.alaNameUsageMatchService.matchAll(searches));
         List<MatchResult> results = searches.stream()
                 .map(s -> this.matchCache.get().get(s))
                 .collect(Collectors.toList());
@@ -103,7 +113,8 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
             return results.stream().map(Result::getValue).collect(Collectors.toList());
         }
         final List<NameSearch> query = results.stream().map(r -> r.isSet() ? null : r.getKey()).collect(Collectors.toList());
-        final List<NameUsageMatch> values = this.call(this.alaNameUsageMatchService.matchAll(query));
+        final List<NameUsageMatch> values = Collections.emptyList();
+        //final List<NameUsageMatch> values = this.call(this.alaNameUsageMatchService.matchAll(query));
         final List<NameUsageMatch> matches = new ArrayList<>(query.size());
         final int len = Math.min(query.size(), values.size());
         for (int i = 0; i < len; i++) {
@@ -165,7 +176,12 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
      */
     @Override
     public NameUsageMatch matchVernacular(String vernacularName) {
-        return this.call(this.alaNameUsageMatchService.matchVernacular(vernacularName));
+        log.warn("===== matchVernacular");
+        log.warn("vernacularName: {}", vernacularName);
+        //NameUsageMatch match = this.call(this.alaNameUsageMatchService.matchVernacular(vernacularName));
+        NameUsageMatch match = this.gbifTaxonSearchClient.searchFirst(vernacularName, null, Collections.singleton(GBIFTaxonSearchClient.SearchContent.VERNACULAR));
+        log.warn("match: {}", match);
+        return match;
     }
 
     /**
@@ -249,7 +265,12 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
      */
     @Override
     public NameUsageMatch get(String taxonID, Boolean follow) {
-        return this.call(this.alaNameUsageMatchService.get(taxonID, follow));
+        log.warn("===== get");
+        log.warn("taxonId: {}", taxonID);
+        //NameUsageMatch match = this.call(this.alaNameUsageMatchService.get(taxonID, follow));
+        NameUsageMatch match = this.gbifTaxonSearchClient.searchFirst(null, taxonID, null);
+        log.warn("match: {}", match);
+        return match;
     }
 
     /**
