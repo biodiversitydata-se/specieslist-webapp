@@ -39,11 +39,11 @@ public class GBIFNameUsageMatchServiceClient implements NameMatchService {
      *
      * @throws IOException if unable to build underlying services
      */
-    public GBIFNameUsageMatchServiceClient(ClientConfiguration configuration) throws IOException {
+    public GBIFNameUsageMatchServiceClient(ClientConfiguration configuration, String baseUrl, String datasetKey) throws IOException {
         this.okHttpClient = configuration.createClient();
         this.matchCache = configuration.buildDataCache(NameSearch.class, MatchResult.class)
                 .map(b -> b.loader(k -> MatchResult.empty(k)).build());
-        this.gbifTaxonSearchClient = new GBIFTaxonSearchClient(this.okHttpClient, "7ddf754f-d193-4cc9-b351-99906754a03b"/*configuration.getDatasetKey()*/);
+        this.gbifTaxonSearchClient = new GBIFTaxonSearchClient(this.okHttpClient, baseUrl, datasetKey);
     }
 
     /**

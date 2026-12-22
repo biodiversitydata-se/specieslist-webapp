@@ -53,8 +53,10 @@ class NameExplorerService implements GrailsConfigurationAware {
                 .build()
         
         if (config.getProperty("gbif_taxon.enabled", Boolean, false)) {
-            log.warn("Using GBIFNameUsageMatchServiceClient for name matching")
-            alaNameUsageMatchServiceClient = new GBIFNameUsageMatchServiceClient(cc)
+            String baseUrl = config.getProperty("gbif_taxon.baseURL", String, null)
+            String datasetKey = config.getProperty("gbif_taxon.datasetKey", String, null)
+            log.warn("Using GBIFNameUsageMatchServiceClient for name matching with baseUrl: {} and datasetKey: {}", baseUrl, datasetKey)
+            alaNameUsageMatchServiceClient = new GBIFNameUsageMatchServiceClient(cc, baseUrl, datasetKey)
         } else {
             log.warn("Using ALANameUsageMatchServiceClient for name matching")
             alaNameUsageMatchServiceClient = new ALANameUsageMatchServiceClient(cc)
@@ -68,9 +70,8 @@ class NameExplorerService implements GrailsConfigurationAware {
      * @return NameSearch
      */
     NameUsageMatch find(SpeciesListItem sli, SpeciesList sl) {
-        log.warn("find() sli: {}", sli)
         NameSearch search = columnMatchingService.buildSearch(sli, sl)
-        log.warn("search: {}", search)
+        log.warn("find: {}", search)
         return alaNameUsageMatchServiceClient.match(search)
     }
 
